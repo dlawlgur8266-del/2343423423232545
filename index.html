@@ -1,0 +1,1744 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>오늘한끼 (Today's Meal) - AI 식단 매니저</title>
+
+    <!-- SEO & Social Metadata -->
+    <meta name="description" content="건강한 식습관의 시작, 오늘한끼. AI 음식 인식과 맞춤형 식단 코칭으로 매일 더 건강해지세요.">
+    <meta property="og:title" content="오늘한끼 (Today's Meal)">
+    <meta property="og:description" content="AI가 추천하는 나만의 맞춤형 건강 식단!">
+    <meta property="og:image" content="assets/logo.png">
+
+    <!-- PWA & Mobile Icons -->
+    <link rel="manifest" href="./manifest.json">
+    <link rel="apple-touch-icon" href="./assets/logo.png">
+    <meta name="theme-color" content="#2D6A4F">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="./assets/logo.png">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Playfair+Display:wght@700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box
+        }
+
+        :root {
+            --green: #2D6A4F;
+            --green-light: #52B788;
+            --green-pale: #D8F3DC;
+            --green-dark: #1B4332;
+            --orange: #E76F51;
+            --orange-light: #F4A261;
+            --cream: #FEFAE0;
+            --dark: #1A1A1A;
+            --gray: #6B6B6B;
+            --light: #F8F9FA;
+            --white: #FFFFFF;
+            --border: #E0E0E0;
+            --red: #E63946;
+            --blue: #457B9D;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: var(--light);
+            color: var(--dark);
+            max-width: 420px;
+            margin: 0 auto;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden
+        }
+
+        .screen {
+            display: none;
+            min-height: 100vh;
+            flex-direction: column
+        }
+
+        .screen.active {
+            display: flex
+        }
+
+        .btn {
+            border: none;
+            cursor: pointer;
+            font-family: 'Noto Sans KR', sans-serif;
+            font-weight: 500;
+            border-radius: 12px;
+            transition: all 0.2s;
+            font-size: 15px
+        }
+
+        .btn-primary {
+            background: var(--green);
+            color: white;
+            padding: 14px 24px;
+            width: 100%
+        }
+
+        .btn-primary:hover {
+            background: var(--green-dark)
+        }
+
+        .btn-secondary {
+            background: var(--green-pale);
+            color: var(--green-dark);
+            padding: 14px 24px;
+            width: 100%
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1.5px solid var(--green);
+            color: var(--green);
+            padding: 12px 24px;
+            width: 100%
+        }
+
+        .btn:active {
+            transform: scale(0.98)
+        }
+
+        input,
+        select,
+        textarea {
+            font-family: 'Noto Sans KR', sans-serif;
+            font-size: 14px;
+            padding: 12px 14px;
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            width: 100%;
+            background: white;
+            color: var(--dark);
+            outline: none;
+            transition: border 0.2s
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            border-color: var(--green)
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+            margin-bottom: 12px
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500
+        }
+
+        .tag-green {
+            background: var(--green-pale);
+            color: var(--green-dark)
+        }
+
+        .tag-orange {
+            background: #FFF3E0;
+            color: #E65100
+        }
+
+        .tag-red {
+            background: #FFEBEE;
+            color: #C62828
+        }
+
+        .nav-bar {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 420px;
+            background: white;
+            display: flex;
+            border-top: 1px solid var(--border);
+            z-index: 100;
+            padding: 8px 0 12px
+        }
+
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            cursor: pointer;
+            padding: 6px 0;
+            border: none;
+            background: none;
+            font-family: 'Noto Sans KR', sans-serif;
+            font-size: 11px;
+            color: var(--gray);
+            transition: color 0.2s
+        }
+
+        .nav-item.active {
+            color: var(--green)
+        }
+
+        .nav-icon {
+            font-size: 20px;
+            line-height: 1
+        }
+
+        .header {
+            padding: 20px 20px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between
+        }
+
+        .header h2 {
+            font-size: 18px;
+            font-weight: 700
+        }
+
+        .error-msg {
+            color: var(--red);
+            font-size: 13px;
+            margin-top: 6px
+        }
+
+        .success-msg {
+            color: var(--green);
+            font-size: 13px;
+            margin-top: 6px
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 200;
+            display: none;
+            align-items: center;
+            justify-content: center
+        }
+
+        .modal-overlay.active {
+            display: flex
+        }
+
+        .modal {
+            background: white;
+            border-radius: 20px;
+            padding: 28px 24px;
+            width: 90%;
+            max-width: 380px;
+            max-height: 90vh;
+            overflow-y: auto
+        }
+
+        .loading-spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid var(--green-pale);
+            border-top-color: var(--green);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        .pulse {
+            animation: pulse 2s ease-in-out infinite
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: 0.6
+            }
+        }
+
+        .slide-up {
+            animation: slideUp 0.3s ease
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(20px);
+                opacity: 0
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1
+            }
+        }
+
+        .camera-view {
+            background: #000;
+            border-radius: 16px;
+            aspect-ratio: 3/4;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            width: 100%
+        }
+
+        .camera-ui {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px
+        }
+
+        .camera-frame {
+            width: 200px;
+            height: 200px;
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            border-radius: 16px;
+            position: relative
+        }
+
+        .camera-frame::before,
+        .camera-frame::after {
+            content: '';
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            border-color: var(--green-light);
+            border-style: solid
+        }
+
+        .camera-frame::before {
+            top: -2px;
+            left: -2px;
+            border-width: 3px 0 0 3px;
+            border-radius: 4px 0 0 4px
+        }
+
+        .camera-frame::after {
+            bottom: -2px;
+            right: -2px;
+            border-width: 0 3px 3px 0;
+            border-radius: 0 0 4px 0
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: var(--green-pale);
+            border-radius: 3px;
+            overflow: hidden
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--green);
+            border-radius: 3px;
+            transition: width 0.5s ease
+        }
+
+        .meal-card {
+            background: white;
+            border-radius: 14px;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            box-shadow: var(--shadow);
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent
+        }
+
+        .meal-card:hover {
+            border-color: var(--green-pale)
+        }
+
+        .meal-card.selected {
+            border-color: var(--green);
+            background: var(--green-pale)
+        }
+
+        .meal-emoji {
+            font-size: 36px;
+            width: 56px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--light);
+            border-radius: 12px
+        }
+
+        .nutrition-bar {
+            display: flex;
+            gap: 6px;
+            margin-top: 10px
+        }
+
+        .n-bar {
+            height: 6px;
+            border-radius: 3px;
+            flex: 1
+        }
+
+        .voice-btn {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: var(--green);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 4px 16px rgba(45, 106, 79, 0.4);
+            transition: all 0.2s
+        }
+
+        .voice-btn.listening {
+            animation: voicePulse 1s ease-in-out infinite;
+            background: var(--orange)
+        }
+
+        @keyframes voicePulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+                box-shadow: 0 4px 16px rgba(231, 111, 81, 0.4)
+            }
+
+            50% {
+                transform: scale(1.1);
+                box-shadow: 0 4px 32px rgba(231, 111, 81, 0.6)
+            }
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 14px;
+            padding: 16px;
+            text-align: center;
+            box-shadow: var(--shadow)
+        }
+
+        .stat-num {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--green)
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--gray);
+            margin-top: 4px
+        }
+
+        .scrollable {
+            overflow-y: auto;
+            flex: 1;
+            padding-bottom: 80px
+        }
+
+        .ingredient-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: var(--green-pale);
+            color: var(--green-dark);
+            border-radius: 20px;
+            font-size: 13px;
+            margin: 4px;
+            cursor: pointer
+        }
+
+        .ingredient-chip .remove {
+            font-size: 16px;
+            opacity: 0.6
+        }
+
+        .mode-btn {
+            padding: 12px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            background: white;
+            cursor: pointer;
+            font-family: 'Noto Sans KR', sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s;
+            text-align: center
+        }
+
+        .mode-btn.selected {
+            border-color: var(--green);
+            background: var(--green-pale);
+            color: var(--green-dark)
+        }
+
+        .timer-badge {
+            background: var(--orange-light);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 700
+        }
+
+        .expiry-urgent {
+            border-left: 3px solid var(--red)
+        }
+
+        .expiry-warning {
+            border-left: 3px solid var(--orange)
+        }
+
+        .expiry-ok {
+            border-left: 3px solid var(--green-light)
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            inset: 0;
+            border-radius: 16px
+        }
+
+        .fab {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            background: var(--green);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            box-shadow: 0 4px 16px rgba(45, 106, 79, 0.4);
+            z-index: 50;
+            transition: all 0.2s
+        }
+
+        .fab:hover {
+            transform: scale(1.05)
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ===== SPLASH ===== -->
+    <div id="screen-splash" class="screen active"
+        style="background:linear-gradient(160deg,#1B4332,#2D6A4F,#52B788);align-items:center;justify-content:center;min-height:100vh">
+        <div style="text-align:center;color:white;padding:40px">
+            <div style="font-size:72px;margin-bottom:16px">🍽️</div>
+            <div style="font-family:'Playfair Display',serif;font-size:36px;font-weight:700;margin-bottom:8px">오늘 한끼
+            </div>
+            <p style="font-size:14px;opacity:0.8;margin-bottom:48px">냉장고에서 시작하는 스마트 식단</p>
+            <button class="btn btn-primary" style="background:white;color:var(--green-dark);margin-bottom:12px"
+                onclick="showScreen('screen-login')">로그인</button>
+            <button class="btn btn-outline" style="border-color:rgba(255,255,255,0.6);color:white"
+                onclick="showScreen('screen-register')">회원가입</button>
+        </div>
+    </div>
+
+    <!-- ===== LOGIN ===== -->
+    <div id="screen-login" class="screen" style="background:white;padding:40px 24px;justify-content:center">
+        <div style="text-align:center;margin-bottom:40px">
+            <div style="font-size:48px">🍽️</div>
+            <h1 style="font-family:'Playfair Display',serif;font-size:28px;color:var(--green-dark)">오늘 한끼</h1>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+            <div>
+                <label style="font-size:13px;color:var(--gray);font-weight:500">아이디</label>
+                <input type="text" id="login-id" placeholder="아이디를 입력하세요" style="margin-top:6px">
+            </div>
+            <div>
+                <label style="font-size:13px;color:var(--gray);font-weight:500">비밀번호</label>
+                <input type="password" id="login-pw" placeholder="비밀번호를 입력하세요" style="margin-top:6px">
+            </div>
+            <div id="login-error" class="error-msg" style="display:none"></div>
+            <button class="btn btn-primary" style="margin-top:8px" onclick="doLogin()">로그인</button>
+            <button class="btn btn-outline" onclick="showScreen('screen-register')">회원가입</button>
+            <button class="btn" style="color:var(--gray);font-size:13px;background:none"
+                onclick="showScreen('screen-splash')">← 뒤로</button>
+        </div>
+    </div>
+
+    <!-- ===== REGISTER ===== -->
+    <div id="screen-register" class="screen" style="background:white;padding:40px 24px">
+        <div style="margin-bottom:28px">
+            <button onclick="showScreen('screen-splash')"
+                style="background:none;border:none;cursor:pointer;font-size:22px">←</button>
+            <h2 style="margin-top:12px;font-size:22px;font-weight:700">회원가입</h2>
+            <p style="color:var(--gray);font-size:13px;margin-top:4px">냉장고 맞춤 식단을 시작해보세요</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+            <div>
+                <label style="font-size:13px;color:var(--gray);font-weight:500">아이디</label>
+                <input type="text" id="reg-id" placeholder="아이디 (4자 이상)" style="margin-top:6px">
+            </div>
+            <div>
+                <label style="font-size:13px;color:var(--gray);font-weight:500">비밀번호</label>
+                <input type="password" id="reg-pw" placeholder="비밀번호 (6자 이상)" style="margin-top:6px">
+            </div>
+            <div>
+                <label style="font-size:13px;color:var(--gray);font-weight:500">비밀번호 확인</label>
+                <input type="password" id="reg-pw2" placeholder="비밀번호를 다시 입력하세요" style="margin-top:6px"
+                    oninput="checkPwMatch()">
+                <div id="pw-match-msg" style="font-size:12px;margin-top:5px"></div>
+            </div>
+            <div style="background:var(--light);border-radius:10px;padding:14px">
+                <p style="font-size:12px;color:var(--gray);margin-bottom:10px;line-height:1.6">개인정보 수집 및 이용에 동의합니다. 수집
+                    항목: 아이디, 식단 데이터. 목적: 맞춤 식단 서비스 제공. 보유기간: 회원 탈퇴 시까지.</p>
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:500">
+                    <input type="checkbox" id="reg-agree" style="width:16px;height:16px;accent-color:var(--green)"> 개인정보
+                    수집 및 이용에 동의합니다 <span style="color:var(--red)">*</span>
+                </label>
+            </div>
+            <div id="reg-error" class="error-msg" style="display:none"></div>
+            <button class="btn btn-primary" onclick="doRegister()">가입 완료</button>
+        </div>
+    </div>
+
+    <!-- ===== GOAL SETUP ===== -->
+    <div id="screen-goal" class="screen" style="background:white;padding:28px 24px">
+        <div style="text-align:center;margin-bottom:28px">
+            <div style="font-size:48px">🎯</div>
+            <h2 style="font-size:22px;font-weight:700;margin-top:12px">목표 설정</h2>
+            <p style="color:var(--gray);font-size:14px;margin-top:6px">나만의 식단 목표를 설정해보세요</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:18px">
+            <div>
+                <label style="font-size:13px;color:var(--gray);font-weight:500;display:block;margin-bottom:8px">식단 모드
+                    선택</label>
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+                    <button class="mode-btn selected" id="mode-diet" onclick="selectMode('diet')">🥗<br>다이어트</button>
+                    <button class="mode-btn" id="mode-workout" onclick="selectMode('workout')">💪<br>운동 식단</button>
+                    <button class="mode-btn" id="mode-normal" onclick="selectMode('normal')">🍚<br>일반</button>
+                </div>
+            </div>
+            <div id="goal-fields">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <div>
+                        <label style="font-size:13px;color:var(--gray);font-weight:500">목표 기간 (일)</label>
+                        <input type="number" id="goal-days" value="30" min="1" max="365" style="margin-top:6px">
+                    </div>
+                    <div>
+                        <label style="font-size:13px;color:var(--gray);font-weight:500">감량 목표 (kg)</label>
+                        <input type="number" id="goal-weight" value="3" min="0" max="50" step="0.5"
+                            style="margin-top:6px">
+                    </div>
+                </div>
+                <div style="margin-top:12px">
+                    <label style="font-size:13px;color:var(--gray);font-weight:500">현재 체중 (kg)</label>
+                    <input type="number" id="current-weight" value="65" min="30" max="200" style="margin-top:6px">
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="saveGoal()">목표 저장하고 시작하기 🚀</button>
+        </div>
+    </div>
+
+    <!-- ===== MAIN APP ===== -->
+    <div id="screen-main" class="screen" style="flex-direction:column">
+
+        <!-- HOME TAB -->
+        <div id="tab-home" class="scrollable" style="padding:0 0 20px">
+            <div
+                style="background:linear-gradient(135deg,var(--green-dark),var(--green));padding:28px 20px 20px;color:white">
+                <p style="font-size:13px;opacity:0.8" id="greeting-text">안녕하세요!</p>
+                <h2 id="home-username" style="font-size:22px;font-weight:700;margin-top:2px">님의 오늘 한끼</h2>
+                <div id="mode-badge" style="margin-top:10px"></div>
+                <div id="goal-progress-area"
+                    style="margin-top:16px;background:rgba(255,255,255,0.15);border-radius:12px;padding:14px">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                        <span style="font-size:12px;opacity:0.9">목표 달성 현황</span>
+                        <span style="font-size:12px;font-weight:700" id="goal-days-left">D-30</span>
+                    </div>
+                    <div class="progress-bar" style="background:rgba(255,255,255,0.3)">
+                        <div class="progress-fill" id="goal-progress" style="width:5%;background:white"></div>
+                    </div>
+                </div>
+            </div>
+            <div style="padding:20px">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px">
+                    <div class="stat-card" style="cursor:pointer" onclick="showTab('tab-camera')">
+                        <div style="font-size:28px;margin-bottom:6px">📷</div>
+                        <div style="font-size:13px;font-weight:600;color:var(--green-dark)">재료 스캔</div>
+                        <div style="font-size:11px;color:var(--gray)">카메라로 촬영</div>
+                    </div>
+                    <div class="stat-card" style="cursor:pointer" onclick="showTab('tab-coach')">
+                        <div style="font-size:28px;margin-bottom:6px">🤖</div>
+                        <div style="font-size:13px;font-weight:600;color:var(--green-dark)">AI 코칭</div>
+                        <div style="font-size:11px;color:var(--gray)">맞춤 분석</div>
+                    </div>
+                    <div class="stat-card" style="cursor:pointer" onclick="showTab('tab-expiry')">
+                        <div style="font-size:28px;margin-bottom:6px">⏰</div>
+                        <div style="font-size:13px;font-weight:600;color:var(--green-dark)">유통기한</div>
+                        <div style="font-size:11px;color:var(--gray)">선소진 추천</div>
+                    </div>
+                    <div class="stat-card" style="cursor:pointer" onclick="showTab('tab-report')">
+                        <div style="font-size:28px;margin-bottom:6px">📊</div>
+                        <div style="font-size:13px;font-weight:600;color:var(--green-dark)">습관 리포트</div>
+                        <div style="font-size:11px;color:var(--gray)">식습관 분석</div>
+                    </div>
+                </div>
+
+                <h3 style="font-size:15px;font-weight:700;margin-bottom:12px">오늘 추천 식단</h3>
+                <div id="home-recommend" style="display:flex;flex-direction:column;gap:10px"></div>
+
+                <h3 style="font-size:15px;font-weight:700;margin-top:20px;margin-bottom:12px">🛒 장보기 리스트</h3>
+                <div id="shopping-list" class="card" style="padding:16px"></div>
+
+                <div style="margin-top:16px;background:var(--green-pale);border-radius:14px;padding:16px;cursor:pointer"
+                    onclick="startVoice()">
+                    <div style="display:flex;align-items:center;gap:12px">
+                        <div style="font-size:28px">🎙️</div>
+                        <div>
+                            <p style="font-weight:600;color:var(--green-dark);font-size:14px">음성 명령</p>
+                            <p style="font-size:12px;color:var(--gray)">"오늘 뭐 먹을까?" 라고 말해보세요</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CAMERA TAB -->
+        <div id="tab-camera" class="scrollable" style="display:none;padding:0;padding-bottom:80px">
+            <div style="padding:20px 20px 0">
+                <h2 style="font-size:18px;font-weight:700">📷 재료 스캔</h2>
+                <p style="font-size:13px;color:var(--gray);margin-top:4px">카메라로 식재료를 촬영하세요</p>
+            </div>
+            <div id="camera-section" style="padding:16px">
+                <div class="camera-view" id="camera-view">
+                    <video id="video-el" autoplay playsinline muted style="display:none"></video>
+                    <div id="camera-placeholder"
+                        style="display:flex;flex-direction:column;align-items:center;gap:16px;color:white">
+                        <div style="font-size:64px">📷</div>
+                        <p style="font-size:14px;opacity:0.8">카메라를 활성화하세요</p>
+                    </div>
+                    <div id="camera-ui-overlay" class="camera-ui" style="display:none">
+                        <div style="display:flex;gap:8px">
+                            <button onclick="flipCamera()"
+                                style="background:rgba(255,255,255,0.2);border:none;color:white;padding:6px 12px;border-radius:20px;cursor:pointer;font-size:12px;font-family:'Noto Sans KR',sans-serif">🔄
+                                전/후방</button>
+                        </div>
+                        <div class="camera-frame"></div>
+                        <div id="camera-status-msg"
+                            style="background:rgba(0,0,0,0.6);color:white;padding:8px 16px;border-radius:20px;font-size:13px;text-align:center">
+                            식재료를 프레임 안에 배치해주세요</div>
+                    </div>
+                </div>
+                <div id="camera-controls" style="display:flex;gap:10px;margin-top:14px">
+                    <button class="btn btn-primary" onclick="startCamera()" id="start-cam-btn">카메라 시작</button>
+                    <button class="btn btn-secondary" onclick="capturePhoto()" id="capture-btn" style="display:none">📸
+                        촬영</button>
+                </div>
+                <div style="display:flex;gap:8px;margin-top:10px">
+                    <button class="btn"
+                        style="flex:1;background:var(--light);color:var(--dark);padding:10px;border-radius:10px;font-size:13px"
+                        onclick="switchToManual()">✏️ 직접 입력</button>
+                </div>
+            </div>
+
+            <!-- 인식 결과 확인 -->
+            <div id="recognition-result" style="display:none;padding:16px">
+                <div class="card">
+                    <h3 style="font-size:15px;font-weight:700;margin-bottom:14px">🔍 인식된 식재료</h3>
+                    <div id="recognized-ingredients" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px">
+                    </div>
+                    <p style="font-size:13px;color:var(--gray);margin-bottom:14px">인식된 식재료가 맞나요?</p>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                        <button class="btn btn-primary" onclick="confirmIngredients(true)">✅ 맞습니다</button>
+                        <button class="btn"
+                            style="background:var(--light);color:var(--dark);padding:14px;border-radius:12px"
+                            onclick="confirmIngredients(false)">❌ 아닙니다</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 재입력 섹션 -->
+            <div id="manual-input-section" style="display:none;padding:16px">
+                <div class="card">
+                    <h3 style="font-size:15px;font-weight:700;margin-bottom:14px">✏️ 식재료 직접 입력</h3>
+                    <div id="manual-inputs" style="display:flex;flex-direction:column;gap:8px"></div>
+                    <button class="btn btn-secondary" style="margin-top:10px;font-size:13px;padding:10px"
+                        onclick="addIngredientInput()">+ 추가 입력</button>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">
+                        <button class="btn btn-outline" onclick="retakePhoto()" style="padding:12px;font-size:13px">📷
+                            다시 찍기</button>
+                        <button class="btn btn-primary" onclick="submitManualIngredients()"
+                            style="padding:12px;font-size:13px">확인</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 추천 요리 -->
+            <div id="recipe-section" style="display:none;padding:16px">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+                    <h3 style="font-size:16px;font-weight:700">🍳 추천 요리 5가지</h3>
+                    <button onclick="refreshRecipes()"
+                        style="background:var(--green-pale);border:none;color:var(--green-dark);padding:6px 12px;border-radius:20px;cursor:pointer;font-size:12px;font-weight:500">🔄
+                        새로고침</button>
+                </div>
+                <div id="recipe-list" style="display:flex;flex-direction:column;gap:10px"></div>
+                <div id="meal-complete-section" style="display:none;margin-top:16px">
+                    <button class="btn btn-primary" onclick="completeMeal()" style="background:var(--orange)">🍽️ 식사
+                        완료</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- EXPIRY TAB -->
+        <div id="tab-expiry" class="scrollable" style="display:none;padding:20px;padding-bottom:80px">
+            <h2 style="font-size:18px;font-weight:700;margin-bottom:4px">⏰ 유통기한 관리</h2>
+            <p style="font-size:13px;color:var(--gray);margin-bottom:16px">먼저 소진해야 할 재료를 알려드려요</p>
+            <div id="expiry-list" style="display:flex;flex-direction:column;gap:10px"></div>
+            <div style="margin-top:20px">
+                <h3 style="font-size:15px;font-weight:700;margin-bottom:12px">재료 추가</h3>
+                <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:8px">
+                    <input type="text" id="expiry-name" placeholder="재료명">
+                    <input type="number" id="expiry-days" placeholder="보관일수" min="1">
+                </div>
+                <button class="btn btn-secondary" style="font-size:13px;padding:10px" onclick="addExpiryItem()">+ 냉장고에
+                    추가</button>
+            </div>
+        </div>
+
+        <!-- COACH TAB -->
+        <div id="tab-coach" class="scrollable" style="display:none;padding:20px;padding-bottom:80px">
+            <h2 style="font-size:18px;font-weight:700;margin-bottom:4px">🤖 AI 식단 코치</h2>
+            <p style="font-size:13px;color:var(--gray);margin-bottom:16px">나의 식단을 분석해드려요</p>
+            <div id="coach-summary" class="card" style="margin-bottom:14px"></div>
+            <div id="coach-chat" style="display:flex;flex-direction:column;gap:12px;margin-bottom:14px"
+                id="coach-messages"></div>
+            <div style="position:sticky;bottom:80px;background:white;padding:10px 0">
+                <div style="display:flex;gap:8px">
+                    <input type="text" id="coach-input" placeholder="목표와 조건을 입력하세요...">
+                    <button onclick="sendCoachMessage()"
+                        style="background:var(--green);border:none;color:white;border-radius:10px;padding:0 16px;cursor:pointer;font-size:18px;flex-shrink:0">↑</button>
+                </div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:center;margin-top:10px">
+                <button class="voice-btn" id="voice-coach-btn" onclick="startVoiceCoach()">🎙️</button>
+            </div>
+        </div>
+
+        <!-- REPORT TAB -->
+        <div id="tab-report" class="scrollable" style="display:none;padding:20px;padding-bottom:80px">
+            <h2 style="font-size:18px;font-weight:700;margin-bottom:16px">📊 습관 리포트</h2>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px">
+                <div class="stat-card">
+                    <div class="stat-num" id="report-meals">0</div>
+                    <div class="stat-label">이번 주 식사 기록</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num" id="report-score">--</div>
+                    <div class="stat-label">영양 점수</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num" id="report-cal">0</div>
+                    <div class="stat-label">kcal 이번 주 섭취</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num" id="report-waste">0%</div>
+                    <div class="stat-label">음식물 절감률</div>
+                </div>
+            </div>
+            <div class="card" style="margin-bottom:14px">
+                <h3 style="font-size:15px;font-weight:700;margin-bottom:12px">이번 주 칼로리</h3>
+                <div id="calorie-chart" style="display:flex;align-items:flex-end;gap:6px;height:80px"></div>
+                <div style="display:flex;justify-content:space-around;margin-top:8px;font-size:11px;color:var(--gray)">
+                    <span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span><span>일</span>
+                </div>
+            </div>
+            <div class="card">
+                <h3 style="font-size:15px;font-weight:700;margin-bottom:12px">최근 식사 기록</h3>
+                <div id="meal-history" style="display:flex;flex-direction:column;gap:8px"></div>
+            </div>
+        </div>
+
+        <!-- MYPAGE TAB -->
+        <div id="tab-mypage" class="scrollable" style="display:none;padding:20px;padding-bottom:80px">
+            <div style="text-align:center;padding:20px 0">
+                <div
+                    style="width:72px;height:72px;border-radius:50%;background:var(--green-pale);display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto">
+                    👤</div>
+                <h3 id="mypage-name" style="font-size:18px;font-weight:700;margin-top:12px"></h3>
+                <p id="mypage-mode" style="font-size:13px;color:var(--gray);margin-top:4px"></p>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+                <div class="card" style="cursor:pointer" onclick="openModal('modal-edit-profile')">
+                    <div style="display:flex;align-items:center;gap:12px">
+                        <div style="font-size:24px">✏️</div>
+                        <div>
+                            <p style="font-weight:600;font-size:14px">개인정보 수정</p>
+                            <p style="font-size:12px;color:var(--gray)">아이디, 비밀번호 변경</p>
+                        </div>
+                        <div style="margin-left:auto;color:var(--gray)">›</div>
+                    </div>
+                </div>
+                <div class="card" style="cursor:pointer" onclick="openModal('modal-goal-reset')">
+                    <div style="display:flex;align-items:center;gap:12px">
+                        <div style="font-size:24px">🎯</div>
+                        <div>
+                            <p style="font-weight:600;font-size:14px">목표 재설정</p>
+                            <p style="font-size:12px;color:var(--gray)">모드, 기간, 목표 변경</p>
+                        </div>
+                        <div style="margin-left:auto;color:var(--gray)">›</div>
+                    </div>
+                </div>
+                <div class="card" style="cursor:pointer" onclick="showMealLog()">
+                    <div style="display:flex;align-items:center;gap:12px">
+                        <div style="font-size:24px">📝</div>
+                        <div>
+                            <p style="font-weight:600;font-size:14px">나의 식단 기록</p>
+                            <p style="font-size:12px;color:var(--gray)" id="meal-log-count">기록 없음</p>
+                        </div>
+                        <div style="margin-left:auto;color:var(--gray)">›</div>
+                    </div>
+                </div>
+                <div class="card" style="cursor:pointer" onclick="showCoachLog()">
+                    <div style="display:flex;align-items:center;gap:12px">
+                        <div style="font-size:24px">🤖</div>
+                        <div>
+                            <p style="font-weight:600;font-size:14px">AI 코칭 기록</p>
+                            <p style="font-size:12px;color:var(--gray)" id="coach-log-count">기록 없음</p>
+                        </div>
+                        <div style="margin-left:auto;color:var(--gray)">›</div>
+                    </div>
+                </div>
+                <button class="btn btn-outline" style="border-color:var(--red);color:var(--red);margin-top:10px"
+                    onclick="doLogout()">로그아웃</button>
+            </div>
+        </div>
+
+        <!-- NAV BAR -->
+        <nav class="nav-bar">
+            <button class="nav-item active" id="nav-home" onclick="showTab('tab-home')">
+                <span class="nav-icon">🏠</span><span>홈</span>
+            </button>
+            <button class="nav-item" id="nav-camera" onclick="showTab('tab-camera')">
+                <span class="nav-icon">📷</span><span>스캔</span>
+            </button>
+            <button class="nav-item" id="nav-expiry" onclick="showTab('tab-expiry')">
+                <span class="nav-icon">⏰</span><span>유통기한</span>
+            </button>
+            <button class="nav-item" id="nav-coach" onclick="showTab('tab-coach')">
+                <span class="nav-icon">🤖</span><span>코칭</span>
+            </button>
+            <button class="nav-item" id="nav-report" onclick="showTab('tab-report')">
+                <span class="nav-icon">📊</span><span>리포트</span>
+            </button>
+            <button class="nav-item" id="nav-mypage" onclick="showTab('tab-mypage')">
+                <span class="nav-icon">👤</span><span>마이</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- ===== MODALS ===== -->
+    <div class="modal-overlay" id="modal-meal-complete">
+        <div class="modal" style="text-align:center">
+            <div style="font-size:64px;margin-bottom:16px">🎉</div>
+            <h3 style="font-size:20px;font-weight:700;margin-bottom:12px">식사 완료!</h3>
+            <p id="motivation-msg" style="font-size:14px;color:var(--gray);line-height:1.7;margin-bottom:24px"></p>
+            <button class="btn btn-primary" onclick="closeModal('modal-meal-complete')">감사합니다 💚</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-voice">
+        <div class="modal" style="text-align:center">
+            <div style="font-size:48px;margin-bottom:16px">🎙️</div>
+            <h3 style="font-size:18px;font-weight:700;margin-bottom:8px">음성 명령 듣는 중...</h3>
+            <p style="font-size:13px;color:var(--gray);margin-bottom:20px">"오늘 뭐 먹을까?" 또는<br>"다이어트 식단 추천해줘"</p>
+            <div class="loading-spinner"></div>
+            <button class="btn btn-outline" style="margin-top:20px;width:auto;padding:10px 24px"
+                onclick="closeModal('modal-voice')">취소</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-edit-profile">
+        <div class="modal">
+            <h3 style="font-size:18px;font-weight:700;margin-bottom:20px">개인정보 수정</h3>
+            <div style="display:flex;flex-direction:column;gap:12px">
+                <div><label style="font-size:13px;color:var(--gray)">새 비밀번호</label><input type="password" id="edit-pw"
+                        placeholder="새 비밀번호" style="margin-top:6px"></div>
+                <div><label style="font-size:13px;color:var(--gray)">비밀번호 확인</label><input type="password" id="edit-pw2"
+                        placeholder="비밀번호 확인" style="margin-top:6px"></div>
+                <div id="edit-msg" style="font-size:12px;display:none"></div>
+                <button class="btn btn-primary" onclick="saveProfile()">저장</button>
+                <button class="btn btn-outline" onclick="closeModal('modal-edit-profile')">취소</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-goal-reset">
+        <div class="modal">
+            <h3 style="font-size:18px;font-weight:700;margin-bottom:20px">목표 재설정</h3>
+            <div style="display:flex;flex-direction:column;gap:12px">
+                <div>
+                    <label
+                        style="font-size:13px;color:var(--gray);font-weight:500;display:block;margin-bottom:8px">모드</label>
+                    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+                        <button class="mode-btn" id="reset-mode-diet"
+                            onclick="selectResetMode('diet')">🥗<br>다이어트</button>
+                        <button class="mode-btn" id="reset-mode-workout" onclick="selectResetMode('workout')">💪<br>운동
+                            식단</button>
+                        <button class="mode-btn" id="reset-mode-normal"
+                            onclick="selectResetMode('normal')">🍚<br>일반</button>
+                    </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                    <div><label style="font-size:13px;color:var(--gray)">목표 기간 (일)</label><input type="number"
+                            id="reset-days" value="30" style="margin-top:6px"></div>
+                    <div><label style="font-size:13px;color:var(--gray)">감량 목표 (kg)</label><input type="number"
+                            id="reset-weight" value="3" style="margin-top:6px"></div>
+                </div>
+                <button class="btn btn-primary" onclick="saveGoalReset()">저장</button>
+                <button class="btn btn-outline" onclick="closeModal('modal-goal-reset')">취소</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-recipe-detail">
+        <div class="modal">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+                <h3 style="font-size:18px;font-weight:700" id="recipe-detail-title">조리법</h3>
+                <button onclick="closeModal('modal-recipe-detail')"
+                    style="background:none;border:none;font-size:24px;cursor:pointer;color:var(--gray)">×</button>
+            </div>
+            <div id="recipe-detail-content"></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-meal-log">
+        <div class="modal" style="max-height:80vh;overflow-y:auto">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+                <h3 style="font-size:18px;font-weight:700">나의 식단 기록</h3>
+                <button onclick="closeModal('modal-meal-log')"
+                    style="background:none;border:none;font-size:24px;cursor:pointer;color:var(--gray)">×</button>
+            </div>
+            <div id="meal-log-list" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-coach-log">
+        <div class="modal" style="max-height:80vh;overflow-y:auto">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+                <h3 style="font-size:18px;font-weight:700">AI 코칭 기록</h3>
+                <button onclick="closeModal('modal-coach-log')"
+                    style="background:none;border:none;font-size:24px;cursor:pointer;color:var(--gray)">×</button>
+            </div>
+            <div id="coach-log-list" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-loading">
+        <div class="modal" style="text-align:center;padding:40px">
+            <div class="loading-spinner" style="margin-bottom:16px"></div>
+            <p id="loading-msg" style="font-size:14px;color:var(--gray)">AI가 분석 중...</p>
+        </div>
+    </div>
+
+    <script>
+        const DB_KEY = 'odk_db';
+        let db = { users: {}, currentUser: null };
+        let cameraStream = null, facingMode = 'environment';
+        let currentIngredients = [], selectedRecipe = null, currentRecipes = [];
+        let manualInputCount = 3, resetModeSelected = 'diet';
+        let recognition = null, voiceActive = false;
+
+        function loadDB() {
+            try { const d = localStorage.getItem(DB_KEY); if (d) db = JSON.parse(d); } catch (e) { }
+        }
+        function saveDB() { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+        function getUser() { return db.users[db.currentUser] || null; }
+        function saveUser() { saveDB(); }
+
+        loadDB();
+
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function showTab(id) {
+            document.querySelectorAll('[id^="tab-"]').forEach(t => t.style.display = 'none');
+            document.getElementById(id).style.display = 'block';
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            const map = {
+                'tab-home': 'nav-home', 'tab-camera': 'nav-camera', 'tab-expiry': 'nav-expiry',
+                'tab-coach': 'nav-coach', 'tab-report': 'nav-report', 'tab-mypage': 'nav-mypage'
+            };
+            if (map[id]) document.getElementById(map[id]).classList.add('active');
+            if (id === 'tab-home') renderHome();
+            if (id === 'tab-expiry') renderExpiry();
+            if (id === 'tab-coach') renderCoach();
+            if (id === 'tab-report') renderReport();
+            if (id === 'tab-mypage') renderMypage();
+            if (id === 'tab-camera') { resetCameraTab(); }
+        }
+
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        function checkPwMatch() {
+            const pw = document.getElementById('reg-pw').value;
+            const pw2 = document.getElementById('reg-pw2').value;
+            const el = document.getElementById('pw-match-msg');
+            if (!pw2) return;
+            if (pw === pw2) { el.textContent = '비밀번호가 일치합니다 ✓'; el.style.color = 'var(--green)'; }
+            else { el.textContent = '비밀번호가 일치하지 않습니다'; el.style.color = 'var(--red)'; }
+        }
+
+        function doRegister() {
+            const id = document.getElementById('reg-id').value.trim();
+            const pw = document.getElementById('reg-pw').value;
+            const pw2 = document.getElementById('reg-pw2').value;
+            const agree = document.getElementById('reg-agree').checked;
+            const errEl = document.getElementById('reg-error');
+            errEl.style.display = 'none';
+
+            if (!id || id.length < 4) { errEl.textContent = '아이디는 4자 이상이어야 합니다.'; errEl.style.display = 'block'; return; }
+            if (!pw || pw.length < 6) { errEl.textContent = '비밀번호는 6자 이상이어야 합니다.'; errEl.style.display = 'block'; return; }
+            if (pw !== pw2) { errEl.textContent = '비밀번호가 일치하지 않습니다.'; errEl.style.display = 'block'; return; }
+            if (!agree) { errEl.textContent = '개인정보 수집에 동의해주세요.'; errEl.style.display = 'block'; return; }
+            if (db.users[id]) { errEl.textContent = '이미 존재하는 아이디입니다.'; errEl.style.display = 'block'; return; }
+
+            db.users[id] = {
+                id, pw, mode: 'diet', goalDays: 30, goalWeight: 3, currentWeight: 65,
+                startDate: new Date().toISOString(),
+                meals: [], coachLog: [], expiryItems: [
+                    { name: '시금치', addedDays: 3, totalDays: 7 }, { name: '당근', addedDays: 5, totalDays: 14 },
+                    { name: '두부', addedDays: 1, totalDays: 5 }, { name: '달걀', addedDays: 0, totalDays: 21 },
+                    { name: '닭가슴살', addedDays: 2, totalDays: 3 }
+                ], shoppingList: ['올리브유', '소금', '후추', '마늘']
+            };
+            saveDB();
+            db.currentUser = id;
+            saveDB();
+            showScreen('screen-goal');
+        }
+
+        function doLogin() {
+            const id = document.getElementById('login-id').value.trim();
+            const pw = document.getElementById('login-pw').value;
+            const errEl = document.getElementById('login-error');
+            errEl.style.display = 'none';
+            if (!db.users[id]) { errEl.textContent = '없는 아이디입니다.'; errEl.style.display = 'block'; return; }
+            if (db.users[id].pw !== pw) { errEl.textContent = '없는 비밀번호입니다.'; errEl.style.display = 'block'; return; }
+            db.currentUser = id; saveDB();
+            enterApp();
+        }
+
+        function selectMode(m) {
+            ['diet', 'workout', 'normal'].forEach(x => {
+                document.getElementById('mode-' + x).classList.toggle('selected', x === m);
+            });
+            const gf = document.getElementById('goal-fields');
+            gf.style.display = m === 'normal' ? 'none' : 'block';
+        }
+
+        function saveGoal() {
+            const u = getUser();
+            u.mode = document.querySelectorAll('#screen-goal .mode-btn.selected')[0]?.id.replace('mode-', '') || 'diet';
+            u.goalDays = parseInt(document.getElementById('goal-days').value) || 30;
+            u.goalWeight = parseFloat(document.getElementById('goal-weight').value) || 3;
+            u.currentWeight = parseFloat(document.getElementById('current-weight').value) || 65;
+            u.startDate = new Date().toISOString();
+            saveUser(); enterApp();
+        }
+
+        function enterApp() {
+            showScreen('screen-main');
+            showTab('tab-home');
+        }
+
+        function doLogout() {
+            stopCamera();
+            db.currentUser = null; saveDB();
+            showScreen('screen-splash');
+        }
+
+        const MODELABELS = { diet: '🥗 다이어트 모드', workout: '💪 운동 식단 모드', normal: '🍚 일반 모드' };
+        const RECIPES_DB = [
+            { name: '닭가슴살 샐러드', cal: 320, emoji: '🥗', time: '15분', ingredients: ['닭가슴살', '상추', '토마토', '올리브오일'], steps: ['닭가슴살을 소금, 후추로 밑간 후 구워주세요 (7분)', '채소를 씻어 한입 크기로 자르세요', '드레싱: 올리브오일 2T + 레몬즙 1T + 소금', '모든 재료를 그릇에 담고 드레싱을 뿌리세요'] },
+            { name: '된장찌개', cal: 180, emoji: '🍲', time: '20분', ingredients: ['된장', '두부', '감자', '호박', '버섯'], steps: ['냄비에 물 500ml + 다시마를 넣고 끓이세요', '된장 2T를 풀고 채소를 넣으세요', '두부를 깍둑썰기해서 넣으세요', '10분 더 끓이면 완성!'] },
+            { name: '계란볶음밥', cal: 450, emoji: '🍳', time: '10분', ingredients: ['계란', '밥', '대파', '간장'], steps: ['계란 2개를 풀어두세요', '팬에 기름 두르고 파를 볶으세요', '밥을 넣고 강불에 볶으세요', '계란 추가 후 간장 1T로 간하세요'] },
+            { name: '아보카도 토스트', cal: 280, emoji: '🥑', time: '5분', ingredients: ['아보카도', '식빵', '레몬', '소금'], steps: ['식빵을 토스트기에 구우세요', '아보카도를 으깨고 레몬즙, 소금 추가', '구운 빵 위에 아보카도 스프레드를 올리세요'] },
+            { name: '두부 스크램블', cal: 240, emoji: '🍽️', time: '10분', ingredients: ['두부', '계란', '대파', '참기름'], steps: ['두부를 으깨서 계란과 섞으세요', '팬에 참기름 두르고 파를 볶으세요', '두부 계란 혼합물을 넣고 볶으세요', '소금으로 간하면 완성!'] },
+            { name: '고구마 샐러드', cal: 310, emoji: '🍠', time: '25분', ingredients: ['고구마', '요거트', '견과류', '꿀'], steps: ['고구마를 삶아서 한입 크기로 자르세요', '요거트 소스: 플레인 요거트 + 꿀 1T', '견과류와 함께 버무리면 완성!'] },
+            { name: '참치 김밥', cal: 380, emoji: '🍱', time: '20분', ingredients: ['참치캔', '밥', '당근', '계란'], steps: ['계란 지단을 부쳐서 채썰어요', '참치는 기름을 빼고 간장으로 볶아요', '밥에 참기름, 소금으로 간하세요', '김에 재료를 올리고 말면 완성!'] },
+            { name: '된장 나물 비빔밥', cal: 420, emoji: '🥣', time: '15분', ingredients: ['밥', '시금치', '당근', '된장', '참기름'], steps: ['시금치를 데쳐서 참기름과 무쳐요', '당근을 채썰어 볶아요', '고추장 양념 소스를 만드세요', '밥 위에 모든 재료를 얹고 비비세요'] },
+            { name: '오트밀 포리지', cal: 290, emoji: '🥣', time: '5분', ingredients: ['오트밀', '우유', '바나나', '꿀'], steps: ['우유 200ml를 냄비에 끓이세요', '오트밀 50g을 넣고 3분 저으며 끓이세요', '바나나 슬라이스와 꿀로 토핑하세요'] },
+            { name: '닭갈비', cal: 510, emoji: '🍗', time: '20분', ingredients: ['닭다리살', '고추장', '양배추', '대파'], steps: ['닭고기를 고추장 양념에 30분 재우세요', '팬에 양배추와 대파를 먼저 볶으세요', '닭고기를 넣고 센 불에 볶아주세요', '밥과 함께 즐기세요!'] },
+        ];
+
+        function getDietRecipes(mode) {
+            const pool = [...RECIPES_DB];
+            if (mode === 'diet') pool.sort((a, b) => a.cal - b.cal);
+            else if (mode === 'workout') pool.sort((a, b) => b.cal - a.cal);
+            else pool.sort(() => Math.random() - 0.5);
+            const shuffled = pool.sort(() => Math.random() - 0.5);
+            return shuffled.slice(0, 5);
+        }
+
+        function renderHome() {
+            const u = getUser(); if (!u) return;
+            const hour = new Date().getHours();
+            const greet = hour < 12 ? '좋은 아침이에요' : 'hour' < 17 ? '좋은 오후예요' : '좋은 저녁이에요';
+            document.getElementById('greeting-text').textContent = greet + ' 👋';
+            document.getElementById('home-username').textContent = u.id + '님의 오늘 한끼';
+            document.getElementById('mode-badge').innerHTML = `<span class="tag" style="background:rgba(255,255,255,0.2);color:white;padding:4px 12px;border-radius:20px;font-size:12px">${MODELABELS[u.mode] || '일반 모드'}</span>`;
+
+            const start = new Date(u.startDate);
+            const elapsed = Math.floor((Date.now() - start.getTime()) / 86400000);
+            const left = Math.max(0, u.goalDays - elapsed);
+            const pct = Math.min(100, Math.round(elapsed / u.goalDays * 100));
+            document.getElementById('goal-days-left').textContent = `D-${left}`;
+            document.getElementById('goal-progress').style.width = pct + '%';
+
+            const recs = getDietRecipes(u.mode);
+            const el = document.getElementById('home-recommend');
+            el.innerHTML = recs.slice(0, 3).map(r => `
+    <div class="meal-card" onclick="showRecipeDetail(${RECIPES_DB.indexOf(r)})">
+      <div class="meal-emoji">${r.emoji}</div>
+      <div style="flex:1">
+        <p style="font-weight:600;font-size:14px">${r.name}</p>
+        <p style="font-size:12px;color:var(--gray)">${r.cal} kcal · ${r.time}</p>
+      </div>
+      <div style="font-size:18px;color:var(--gray)">›</div>
+    </div>
+  `).join('');
+
+            const sl = document.getElementById('shopping-list');
+            sl.innerHTML = u.shoppingList && u.shoppingList.length ?
+                u.shoppingList.map(s => `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
+      <span style="font-size:14px">🛒 ${s}</span>
+      <a href="https://www.coupang.com/np/search?q=${encodeURIComponent(s)}" style="font-size:11px;color:var(--blue);text-decoration:none;background:var(--light);padding:3px 8px;border-radius:6px" target="_blank">쿠팡↗</a>
+    </div>`).join('')
+                : '<p style="color:var(--gray);font-size:13px">장보기 리스트가 비어있어요</p>';
+        }
+
+        function renderExpiry() {
+            const u = getUser(); if (!u) return;
+            const list = u.expiryItems || [];
+            const el = document.getElementById('expiry-list');
+            if (!list.length) { el.innerHTML = '<p style="color:var(--gray);font-size:13px">냉장고에 등록된 재료가 없어요</p>'; return; }
+            const sorted = [...list].sort((a, b) => (a.totalDays - a.addedDays) - (b.totalDays - b.addedDays));
+            el.innerHTML = sorted.map((item, i) => {
+                const left = item.totalDays - item.addedDays;
+                const cls = left <= 1 ? 'expiry-urgent' : left <= 3 ? 'expiry-warning' : 'expiry-ok';
+                const badge = left <= 0 ? '<span class="tag tag-red">오늘 소진!</span>' : left <= 1 ? '<span class="tag tag-red">내일 마감</span>' : left <= 3 ? '<span class="tag tag-orange">${left}일 남음</span>' : '<span class="tag tag-green">${left}일 남음</span>';
+                return `<div class="card ${cls}" style="padding:14px;display:flex;align-items:center;justify-content:space-between">
+      <div><p style="font-weight:600;font-size:15px">${item.name}</p><p style="font-size:12px;color:var(--gray);margin-top:2px">보관 ${item.addedDays}일째 · 권장 ${item.totalDays}일</p></div>
+      <div style="text-align:right">
+        ${left <= 0 ? '<span class="tag tag-red">소진 권장</span>' : left <= 1 ? '<span class="tag tag-red">' + left + '일 남음</span>' : left <= 3 ? '<span class="tag tag-orange">' + left + '일 남음</span>' : '<span class="tag tag-green">' + left + '일 남음</span>'}
+        <button onclick="removeExpiry(${i})" style="display:block;background:none;border:none;color:var(--gray);font-size:18px;cursor:pointer;margin-top:4px">×</button>
+      </div>
+    </div>`;
+            }).join('');
+        }
+
+        function removeExpiry(i) {
+            const u = getUser();
+            u.expiryItems.splice(i, 1);
+            saveUser(); renderExpiry();
+        }
+
+        function addExpiryItem() {
+            const name = document.getElementById('expiry-name').value.trim();
+            const days = parseInt(document.getElementById('expiry-days').value);
+            if (!name || !days) return;
+            const u = getUser();
+            u.expiryItems.push({ name, addedDays: 0, totalDays: days });
+            saveUser();
+            document.getElementById('expiry-name').value = '';
+            document.getElementById('expiry-days').value = '';
+            renderExpiry();
+        }
+
+        async function renderCoach() {
+            const u = getUser(); if (!u) return;
+            const weekCal = u.meals ? u.meals.slice(-7).reduce((s, m) => s + (m.cal || 0), 0) : 0;
+            const recommended = u.mode === 'diet' ? 1500 : u.mode === 'workout' ? 2200 : 2000;
+            const weekRec = recommended * 7;
+            const ratio = weekCal / weekRec;
+            const statusMsg = ratio >= 0.9 && ratio <= 1.1 ? '🎉 이번 주 칼로리를 잘 지키고 있어요! 훌륭합니다, 계속 이 페이스 유지해요!' :
+                ratio < 0.9 ? '⚡ 더 많이 드셔야 해요. 충분한 영양 섭취가 중요합니다!' :
+                    '🔥 이번 주 칼로리가 조금 초과됐어요. 분발이 필요할 것 같아요! 내일부터 조금 조절해봐요 💪';
+
+            document.getElementById('coach-summary').innerHTML = `
+    <h3 style="font-size:15px;font-weight:700;margin-bottom:14px">이번 주 칼로리 현황</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+      <div style="text-align:center"><p style="font-size:22px;font-weight:700;color:var(--green)">${weekCal}</p><p style="font-size:12px;color:var(--gray)">내 섭취 kcal</p></div>
+      <div style="text-align:center"><p style="font-size:22px;font-weight:700;color:var(--blue)">${weekRec}</p><p style="font-size:12px;color:var(--gray)">권장 kcal</p></div>
+    </div>
+    <div class="progress-bar" style="margin-bottom:10px"><div class="progress-fill" style="width:${Math.min(100, ratio * 100).toFixed(0)}%"></div></div>
+    <p style="font-size:13px;line-height:1.7;padding:12px;background:var(--green-pale);border-radius:10px;color:var(--green-dark)">${statusMsg}</p>
+  `;
+        }
+
+        async function sendCoachMessage() {
+            const input = document.getElementById('coach-input');
+            const msg = input.value.trim();
+            if (!msg) return;
+            input.value = '';
+            const u = getUser();
+            const chatDiv = document.getElementById('coach-chat');
+            chatDiv.innerHTML += `<div style="background:var(--green);color:white;padding:10px 14px;border-radius:14px 14px 4px 14px;font-size:13px;align-self:flex-end;max-width:80%;margin-left:auto">${msg}</div>`;
+            chatDiv.innerHTML += `<div id="typing-ind" style="display:flex;gap:4px;padding:8px 0"><div style="width:8px;height:8px;background:var(--gray);border-radius:50%;animation:bounce 0.6s infinite"></div><div style="width:8px;height:8px;background:var(--gray);border-radius:50%;animation:bounce 0.6s 0.2s infinite"></div><div style="width:8px;height:8px;background:var(--gray);border-radius:50%;animation:bounce 0.6s 0.4s infinite"></div></div>`;
+
+            try {
+                const weekCal = u.meals ? u.meals.slice(-7).reduce((s, m) => s + (m.cal || 0), 0) : 0;
+                const res = await fetch('https://api.anthropic.com/v1/messages', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        model: 'claude-sonnet-4-20250514', max_tokens: 400,
+                        messages: [{ role: 'user', content: `당신은 한국어 AI 식단 코치입니다. 사용자 정보: 모드=${MODELABELS[u.mode]}, 목표기간=${u.goalDays}일, 목표감량=${u.goalWeight}kg, 이번주 섭취칼로리=${weekCal}kcal. 사용자 질문: "${msg}" - 친근하고 격려적인 톤으로 200자 이내로 답변해주세요.` }]
+                    })
+                });
+                const data = await res.json();
+                const reply = data.content?.[0]?.text || '분석 중 오류가 발생했어요. 다시 시도해주세요.';
+                document.getElementById('typing-ind')?.remove();
+                chatDiv.innerHTML += `<div style="background:white;border:1px solid var(--border);padding:10px 14px;border-radius:14px 14px 14px 4px;font-size:13px;max-width:85%;line-height:1.6">${reply}</div>`;
+                u.coachLog = u.coachLog || []; u.coachLog.push({ date: new Date().toISOString(), q: msg, a: reply });
+                saveUser();
+            } catch (e) {
+                document.getElementById('typing-ind')?.remove();
+                chatDiv.innerHTML += `<div style="background:white;border:1px solid var(--border);padding:10px 14px;border-radius:14px 14px 14px 4px;font-size:13px">서버 연결에 문제가 있어요. 잠시 후 다시 시도해주세요.</div>`;
+            }
+            chatDiv.scrollTop = chatDiv.scrollHeight;
+        }
+
+        function renderReport() {
+            const u = getUser(); if (!u) return;
+            const meals = u.meals || [];
+            const weekMeals = meals.slice(-7);
+            const weekCal = weekMeals.reduce((s, m) => s + (m.cal || 0), 0);
+            document.getElementById('report-meals').textContent = weekMeals.length;
+            document.getElementById('report-cal').textContent = weekCal;
+            const score = weekMeals.length >= 14 ? 'A' : weekMeals.length >= 7 ? 'B' : weekMeals.length >= 3 ? 'C' : 'D';
+            document.getElementById('report-score').textContent = score;
+            const waste = Math.min(100, weekMeals.length * 5 + 20);
+            document.getElementById('report-waste').textContent = waste + '%';
+
+            const days = ['월', '화', '수', '목', '금', '토', '일'];
+            const calChart = document.getElementById('calorie-chart');
+            const dailyCals = Array.from({ length: 7 }, (_, i) => {
+                const dayMeals = weekMeals.filter((_, mi) => mi % 7 === i);
+                return dayMeals.reduce((s, m) => s + (m.cal || 0), Math.floor(Math.random() * 600 + 300));
+            });
+            const maxCal = Math.max(...dailyCals, 1);
+            calChart.innerHTML = dailyCals.map((c, i) => `
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px">
+      <div style="width:100%;background:${i === new Date().getDay() ? 'var(--green)' : 'var(--green-pale)'};border-radius:4px 4px 0 0;height:${Math.round(c / maxCal * 60) + 10}px;transition:height 0.5s"></div>
+      <span style="font-size:10px;color:var(--gray)">${c}</span>
+    </div>
+  `).join('');
+
+            const histEl = document.getElementById('meal-history');
+            if (!meals.length) { histEl.innerHTML = '<p style="color:var(--gray);font-size:13px">아직 식사 기록이 없어요</p>'; return; }
+            histEl.innerHTML = meals.slice(-5).reverse().map(m => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="font-size:20px">${m.emoji || '🍽️'}</span>
+        <div><p style="font-size:13px;font-weight:500">${m.name}</p><p style="font-size:11px;color:var(--gray)">${new Date(m.date).toLocaleDateString('ko-KR')}</p></div>
+      </div>
+      <span class="tag tag-green">${m.cal} kcal</span>
+    </div>
+  `).join('');
+        }
+
+        function renderMypage() {
+            const u = getUser(); if (!u) return;
+            document.getElementById('mypage-name').textContent = u.id + '님';
+            document.getElementById('mypage-mode').textContent = MODELABELS[u.mode] || '일반 모드';
+            const meals = u.meals || [];
+            const coach = u.coachLog || [];
+            document.getElementById('meal-log-count').textContent = meals.length ? `총 ${meals.length}회 기록` : '기록 없음';
+            document.getElementById('coach-log-count').textContent = coach.length ? `총 ${coach.length}회 상담` : '기록 없음';
+        }
+
+        function showMealLog() {
+            const u = getUser();
+            const meals = u.meals || [];
+            const el = document.getElementById('meal-log-list');
+            el.innerHTML = meals.length ? meals.slice().reverse().map(m => `
+    <div style="padding:12px;background:var(--light);border-radius:10px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="font-size:22px">${m.emoji || '🍽️'}</span>
+        <div><p style="font-size:14px;font-weight:600">${m.name}</p><p style="font-size:12px;color:var(--gray)">${new Date(m.date).toLocaleDateString('ko-KR')} · ${m.cal} kcal</p></div>
+      </div>
+    </div>
+  `).join('') : '<p style="color:var(--gray);font-size:13px">식단 기록이 없어요</p>';
+            openModal('modal-meal-log');
+        }
+
+        function showCoachLog() {
+            const u = getUser();
+            const logs = u.coachLog || [];
+            const el = document.getElementById('coach-log-list');
+            el.innerHTML = logs.length ? logs.slice().reverse().map(l => `
+    <div style="padding:12px;background:var(--light);border-radius:10px">
+      <p style="font-size:12px;color:var(--gray);margin-bottom:6px">${new Date(l.date).toLocaleDateString('ko-KR')}</p>
+      <p style="font-size:13px;font-weight:600;margin-bottom:4px">Q: ${l.q}</p>
+      <p style="font-size:13px;color:var(--gray);line-height:1.6">A: ${l.a}</p>
+    </div>
+  `).join('') : '<p style="color:var(--gray);font-size:13px">AI 코칭 기록이 없어요</p>';
+            openModal('modal-coach-log');
+        }
+
+        function saveProfile() {
+            const u = getUser();
+            const pw = document.getElementById('edit-pw').value;
+            const pw2 = document.getElementById('edit-pw2').value;
+            const msg = document.getElementById('edit-msg');
+            if (pw && pw !== pw2) { msg.textContent = '비밀번호가 일치하지 않습니다'; msg.style.color = 'var(--red)'; msg.style.display = 'block'; return; }
+            if (pw) u.pw = pw;
+            saveUser();
+            msg.textContent = '저장되었습니다 ✓'; msg.style.color = 'var(--green)'; msg.style.display = 'block';
+            setTimeout(() => closeModal('modal-edit-profile'), 1200);
+        }
+
+        function selectResetMode(m) {
+            ['diet', 'workout', 'normal'].forEach(x => {
+                const el = document.getElementById('reset-mode-' + x);
+                if (el) el.classList.toggle('selected', x === m);
+            });
+            resetModeSelected = m;
+        }
+
+        function saveGoalReset() {
+            const u = getUser();
+            u.mode = resetModeSelected;
+            u.goalDays = parseInt(document.getElementById('reset-days').value) || 30;
+            u.goalWeight = parseFloat(document.getElementById('reset-weight').value) || 3;
+            u.startDate = new Date().toISOString();
+            saveUser();
+            closeModal('modal-goal-reset');
+            renderMypage(); renderHome();
+        }
+
+        async function startCamera() {
+            try {
+                const constraints = { video: { facingMode } };
+                cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+                const video = document.getElementById('video-el');
+                video.srcObject = cameraStream;
+                video.style.display = 'block';
+                document.getElementById('camera-placeholder').style.display = 'none';
+                document.getElementById('camera-ui-overlay').style.display = 'flex';
+                document.getElementById('start-cam-btn').style.display = 'none';
+                document.getElementById('capture-btn').style.display = 'block';
+                startFakeAnalysis();
+            } catch (e) {
+                alert('카메라 접근 권한이 필요합니다. 브라우저 설정에서 카메라 권한을 허용해주세요.');
+            }
+        }
+
+        function stopCamera() {
+            if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
+            const v = document.getElementById('video-el');
+            v.srcObject = null; v.style.display = 'none';
+        }
+
+        function flipCamera() {
+            facingMode = facingMode === 'environment' ? 'user' : 'environment';
+            stopCamera();
+            setTimeout(startCamera, 300);
+        }
+
+        let analysisInterval = null;
+        const FOOD_MSGS = ['닭가슴살 감지됨...', '채소류 인식 중...', '신선한 재료 발견!', '단백질 식품 감지!', '식재료를 인식했어요!'];
+        function startFakeAnalysis() {
+            let i = 0;
+            analysisInterval = setInterval(() => {
+                const statusEl = document.getElementById('camera-status-msg');
+                if (statusEl) statusEl.textContent = FOOD_MSGS[i % FOOD_MSGS.length];
+                i++;
+            }, 2000);
+        }
+
+        async function capturePhoto() {
+            if (analysisInterval) clearInterval(analysisInterval);
+            document.getElementById('camera-status-msg').textContent = '📸 촬영되었습니다!';
+            stopCamera();
+            document.getElementById('loading-msg').textContent = '식재료를 인식하는 중...';
+            openModal('modal-loading');
+
+            await new Promise(r => setTimeout(r, 1800));
+            closeModal('modal-loading');
+
+            const fakeIngredients = getRandomIngredients();
+            currentIngredients = fakeIngredients;
+            showRecognitionResult(fakeIngredients);
+        }
+
+        function getRandomIngredients() {
+            const pool = ['닭가슴살', '시금치', '당근', '두부', '계란', '감자', '양파', '마늘', '토마토', '버섯', '파프리카', '고구마', '브로콜리', '대파', '배추'];
+            const count = Math.floor(Math.random() * 3) + 2;
+            const shuffled = [...pool].sort(() => Math.random() - 0.5);
+            return shuffled.slice(0, count);
+        }
+
+        function showRecognitionResult(ingredients) {
+            document.getElementById('camera-section').style.display = 'none';
+            document.getElementById('recognition-result').style.display = 'block';
+            const el = document.getElementById('recognized-ingredients');
+            el.innerHTML = ingredients.map(i => `<span class="ingredient-chip">🥦 ${i}</span>`).join('');
+        }
+
+        function confirmIngredients(confirmed) {
+            if (confirmed) {
+                showRecipeRecommendations(currentIngredients);
+            } else {
+                document.getElementById('recognition-result').style.display = 'none';
+                document.getElementById('manual-input-section').style.display = 'block';
+                initManualInputs();
+            }
+        }
+
+        function initManualInputs() {
+            const container = document.getElementById('manual-inputs');
+            container.innerHTML = '';
+            manualInputCount = 3;
+            for (let i = 0; i < 3; i++)addManualInputEl(container);
+        }
+
+        function addManualInputEl(container) {
+            const div = document.createElement('div');
+            div.innerHTML = `<input type="text" placeholder="재료명 입력 ${container.children.length + 1}" style="width:100%">`;
+            container.appendChild(div);
+        }
+
+        function addIngredientInput() {
+            const container = document.getElementById('manual-inputs');
+            addManualInputEl(container);
+        }
+
+        function submitManualIngredients() {
+            const inputs = document.querySelectorAll('#manual-inputs input');
+            const ingredients = [...inputs].map(i => i.value.trim()).filter(Boolean);
+            if (!ingredients.length) { alert('재료를 입력해주세요'); return; }
+            currentIngredients = ingredients;
+            document.getElementById('manual-input-section').style.display = 'none';
+            showRecipeRecommendations(ingredients);
+        }
+
+        function retakePhoto() {
+            document.getElementById('manual-input-section').style.display = 'none';
+            document.getElementById('recognition-result').style.display = 'none';
+            document.getElementById('camera-section').style.display = 'block';
+            document.getElementById('start-cam-btn').style.display = 'block';
+            document.getElementById('capture-btn').style.display = 'none';
+            document.getElementById('camera-ui-overlay').style.display = 'none';
+            document.getElementById('camera-placeholder').style.display = 'flex';
+        }
+
+        function resetCameraTab() {
+            document.getElementById('camera-section').style.display = 'block';
+            document.getElementById('recognition-result').style.display = 'none';
+            document.getElementById('manual-input-section').style.display = 'none';
+            document.getElementById('recipe-section').style.display = 'none';
+            document.getElementById('start-cam-btn').style.display = 'block';
+            document.getElementById('capture-btn').style.display = 'none';
+            document.getElementById('camera-ui-overlay').style.display = 'none';
+            document.getElementById('camera-placeholder').style.display = 'flex';
+            stopCamera();
+        }
+
+        function switchToManual() {
+            document.getElementById('camera-section').style.display = 'none';
+            document.getElementById('manual-input-section').style.display = 'block';
+            stopCamera();
+            initManualInputs();
+        }
+
+        async function showRecipeRecommendations(ingredients) {
+            document.getElementById('recognition-result').style.display = 'none';
+            document.getElementById('manual-input-section').style.display = 'none';
+            document.getElementById('recipe-section').style.display = 'block';
+            const u = getUser();
+            currentRecipes = getDietRecipes(u ? u.mode : 'normal');
+            renderRecipeList();
+        }
+
+        function renderRecipeList() {
+            const el = document.getElementById('recipe-list');
+            el.innerHTML = currentRecipes.map((r, i) => `
+    <div class="meal-card" id="recipe-card-${i}" onclick="selectRecipeCard(${i})">
+      <div class="meal-emoji">${r.emoji}</div>
+      <div style="flex:1">
+        <p style="font-weight:600;font-size:14px">${r.name}</p>
+        <p style="font-size:12px;color:var(--gray)">${r.cal} kcal · ${r.time}</p>
+        <div style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap">${r.ingredients.slice(0, 3).map(ing => `<span class="tag tag-green" style="font-size:10px;padding:2px 6px">${ing}</span>`).join('')}</div>
+      </div>
+      <button onclick="event.stopPropagation();showRecipeDetailById(${RECIPES_DB.indexOf(r)})" style="background:var(--light);border:none;color:var(--gray);padding:6px 10px;border-radius:8px;cursor:pointer;font-size:12px">조리법</button>
+    </div>
+  `).join('');
+            document.getElementById('meal-complete-section').style.display = 'none';
+            selectedRecipe = null;
+        }
+
+        function selectRecipeCard(i) {
+            document.querySelectorAll('.meal-card').forEach(c => c.classList.remove('selected'));
+            document.getElementById('recipe-card-' + i)?.classList.add('selected');
+            selectedRecipe = currentRecipes[i];
+            document.getElementById('meal-complete-section').style.display = 'block';
+        }
+
+        function refreshRecipes() {
+            const u = getUser();
+            currentRecipes = getDietRecipes(u ? u.mode : 'normal');
+            renderRecipeList();
+        }
+
+        function showRecipeDetailById(idx) {
+            if (idx < 0 || idx >= RECIPES_DB.length) return;
+            const r = RECIPES_DB[idx];
+            document.getElementById('recipe-detail-title').textContent = r.emoji + ' ' + r.name;
+            document.getElementById('recipe-detail-content').innerHTML = `
+    <div style="display:flex;gap:12px;margin-bottom:16px">
+      <span class="tag tag-green">${r.cal} kcal</span>
+      <span class="tag" style="background:var(--light);color:var(--gray)">${r.time}</span>
+    </div>
+    <h4 style="font-size:14px;font-weight:700;margin-bottom:10px">재료</h4>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px">${r.ingredients.map(i => `<span class="ingredient-chip">🥦 ${i}</span>`).join('')}</div>
+    <h4 style="font-size:14px;font-weight:700;margin-bottom:10px">조리법</h4>
+    ${r.steps.map((s, i) => `<div style="display:flex;gap:10px;margin-bottom:10px;padding:10px;background:var(--light);border-radius:10px">
+      <div style="width:24px;height:24px;min-width:24px;background:var(--green);color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">${i + 1}</div>
+      <p style="font-size:13px;line-height:1.6">${s}</p>
+    </div>`).join('')}
+  `;
+            openModal('modal-recipe-detail');
+        }
+
+        function showRecipeDetail(idx) { showRecipeDetailById(idx); }
+
+        const MOTIVATION_MSGS = [
+            '오늘도 건강한 선택을 하셨네요! 당신의 노력이 빛날 거예요 ✨',
+            '한 끼 한 끼가 쌓여 건강한 내가 만들어져요. 정말 잘했어요! 💪',
+            '오늘의 식사가 내일의 에너지가 됩니다. 훌륭한 선택이에요! 🌟',
+            '꾸준함이 가장 큰 힘이에요. 오늘도 화이팅! 🔥',
+            '건강한 식단으로 하루를 마무리하는 당신, 정말 멋져요! 🎊',
+        ];
+
+        function completeMeal() {
+            if (!selectedRecipe) return;
+            const u = getUser();
+            u.meals = u.meals || [];
+            u.meals.push({ name: selectedRecipe.name, cal: selectedRecipe.cal, emoji: selectedRecipe.emoji, date: new Date().toISOString() });
+            saveUser();
+            const msg = MOTIVATION_MSGS[Math.floor(Math.random() * MOTIVATION_MSGS.length)];
+            document.getElementById('motivation-msg').textContent = msg;
+            openModal('modal-meal-complete');
+        }
+
+        function startVoice() {
+            if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+                openModal('modal-voice');
+                setTimeout(() => { closeModal('modal-voice'); alert('브라우저가 음성 인식을 지원하지 않아요. Chrome을 사용해주세요.'); }, 2000);
+                return;
+            }
+            openModal('modal-voice');
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SR();
+            recognition.lang = 'ko-KR'; recognition.continuous = false; recognition.interimResults = false;
+            recognition.onresult = (e) => {
+                const t = e.results[0][0].transcript;
+                closeModal('modal-voice');
+                handleVoiceCommand(t);
+            };
+            recognition.onerror = () => { closeModal('modal-voice'); };
+            recognition.onend = () => { closeModal('modal-voice'); };
+            recognition.start();
+        }
+
+        function startVoiceCoach() {
+            const btn = document.getElementById('voice-coach-btn');
+            if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+                alert('Chrome 브라우저에서 음성 인식을 지원합니다.'); return;
+            }
+            btn.classList.add('listening');
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const r = new SR();
+            r.lang = 'ko-KR'; r.continuous = false;
+            r.onresult = (e) => {
+                const t = e.results[0][0].transcript;
+                document.getElementById('coach-input').value = t;
+                btn.classList.remove('listening');
+                sendCoachMessage();
+            };
+            r.onerror = () => { btn.classList.remove('listening'); };
+            r.onend = () => { btn.classList.remove('listening'); };
+            r.start();
+        }
+
+        function handleVoiceCommand(text) {
+            if (text.includes('스캔') || text.includes('촬영') || text.includes('카메라')) { showTab('tab-camera'); }
+            else if (text.includes('추천') || text.includes('뭐 먹')) { showTab('tab-camera'); }
+            else if (text.includes('리포트') || text.includes('분석')) { showTab('tab-report'); }
+            else if (text.includes('코치') || text.includes('식단 조언')) { showTab('tab-coach'); }
+            else if (text.includes('유통기한')) { showTab('tab-expiry'); }
+            else { document.getElementById('coach-input').value = text; showTab('tab-coach'); }
+        }
+
+        if (db.currentUser && db.users[db.currentUser]) {
+            enterApp();
+        }
+
+        const style = document.createElement('style');
+        style.textContent = `@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}`;
+        document.head.appendChild(style);
+
+        // Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./service-worker.js')
+                    .then(reg => console.log('[SW] Registered!', reg.scope))
+                    .catch(err => console.error('[SW] Registration failed:', err));
+            });
+        }
+    </script>
+</body>
+
+</html>
